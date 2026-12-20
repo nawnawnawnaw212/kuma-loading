@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kuma RP - Chargement</title>
+<!-- Écran de chargement Kuma RP : vidéo KUMA en fond + progression GMod.
+     A héberger en HTTPS puis : sv_loadingurl "https://.../index.html" dans server.cfg.
+     La branche par défaut de GMod (Awesomium) ne lit pas le H.264 : fournir kuma.webm (VP8/Vorbis).
+     La branche Chromium lit kuma.mp4. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: "Poppins", "Segoe UI", Arial, sans-serif; color: #fff; }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #shade { position: fixed; left: 0; right: 0; bottom: 0; height: 38%; background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,0)); }
+  #logo { position: fixed; left: 4%; bottom: 15%; height: 15%; }
+  #info { position: fixed; left: 4%; right: 4%; bottom: 6%; }
+  #status { font-size: 18px; letter-spacing: 1px; text-transform: uppercase; }
+  #status b { color: #FFD60A; }
+  #file { font-size: 13px; color: rgba(255,255,255,.6); height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 4px; }
+  #bar { margin-top: 10px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+  #fill { width: 0; height: 100%; background: #FFD60A; border-radius: 3px; transition: width .3s; }
+  #server { position: fixed; right: 4%; bottom: 15%; text-align: right; font-size: 14px; color: rgba(255,255,255,.75); }
+  #server div:first-child { font-size: 20px; color: #FFD60A; font-weight: bold; }
+</style>
+</head>
+<body>
+<video id="bg" autoplay loop playsinline poster="logo.png">
+  <source src="kuma.webm" type="video/webm">
+  <source src="kuma.mp4" type="video/mp4">
+</video>
+<div id="shade"></div>
+<img id="logo" src="logo.png" alt="">
+<div id="server"><div id="name">KUMA RP</div><div id="map"></div></div>
+<div id="info">
+  <div id="status">Connexion au <b>village</b>...</div>
+  <div id="file"></div>
+  <div id="bar"><div id="fill"></div></div>
+</div>
+<script>
+  var total = 0, needed = 0;
+  function el(id) { return document.getElementById(id); }
+  function progress() { if (total > 0) el("fill").style.width = Math.max(0, Math.min(100, (total - needed) / total * 100)) + "%"; }
+  // Appelés par Garry's Mod pendant le chargement
+  function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode, volume) {
+    el("name").textContent = servername || "KUMA RP";
+    el("map").textContent = mapname || "";
+    var v = el("bg"); if (typeof volume === "number") v.volume = Math.max(0, Math.min(1, volume));
+  }
+  function SetFilesTotal(t) { total = t; progress(); }
+  function SetFilesNeeded(n) { needed = n; progress(); }
+  function DownloadingFile(f) { el("file").textContent = "Téléchargement : " + f; needed = Math.max(0, needed - 1); progress(); }
+  function SetStatusChanged(s) {
+    var tr = { "Workshop Complete": "Workshop terminé", "Client info sent!": "Infos envoyées", "Sending client info...": "Envoi des infos...",
+               "Starting Lua...": "Démarrage du Lua...", "Mounting Addons": "Montage des addons", "Retrieving server info...": "Récupération des infos serveur...",
+               "Parsing Game Info": "Lecture des infos du jeu", "Loading Workshop": "Chargement du Workshop" };
+    el("status").textContent = tr[s] || s;
+    if (s === "Sending client info...") el("fill").style.width = "100%";
+  }
+</script>
+</body>
+</html>
