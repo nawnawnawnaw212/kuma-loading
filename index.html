@@ -47,11 +47,17 @@
   function SetFilesNeeded(n) { needed = n; progress(); }
   function DownloadingFile(f) { el("file").textContent = "Téléchargement : " + f; needed = Math.max(0, needed - 1); progress(); }
   function SetStatusChanged(s) {
-    var tr = { "Workshop Complete": "Workshop terminé", "Client info sent!": "Infos envoyées", "Sending client info...": "Envoi des infos...",
-               "Starting Lua...": "Démarrage du Lua...", "Mounting Addons": "Montage des addons", "Retrieving server info...": "Récupération des infos serveur...",
-               "Parsing Game Info": "Lecture des infos du jeu", "Loading Workshop": "Chargement du Workshop" };
-    el("status").textContent = tr[s] || s;
-    if (s === "Sending client info...") el("fill").style.width = "100%";
+    // keys are lower case without trailing dots or "!": GMod sends "Workshop Complete!", "Mounting Addons"...
+    var tr = { "workshop complete": "Workshop terminé", "client info sent": "Infos envoyées", "sending client info": "Envoi des infos...",
+               "starting lua": "Démarrage du Lua...", "mounting addons": "Montage des addons", "retrieving server info": "Récupération des infos serveur...",
+               "parsing game info": "Lecture des infos du jeu", "loading workshop": "Chargement du Workshop", "lua started": "Lua démarré",
+               "requesting server info": "Demande des infos serveur...", "received all lua files": "Fichiers Lua reçus" };
+    var k = String(s).trim().toLowerCase().replace(/[.!…\s]+$/, "");
+    var out = tr[k];
+    if (!out && /^downloading /i.test(s)) out = s.replace(/^downloading /i, "Téléchargement : ");
+    if (!out && /^loading /i.test(s)) out = s.replace(/^loading /i, "Chargement : ");
+    el("status").textContent = out || s;
+    if (k === "sending client info") el("fill").style.width = "100%";
   }
 </script>
 </body>
