@@ -3,45 +3,65 @@
 <head>
 <meta charset="utf-8">
 <title>Kuma RP - Chargement</title>
-<!-- Écran de chargement Kuma RP : vidéo KUMA en fond + progression GMod.
+<!-- Écran de chargement Kuma RP : deux images 2560x1440, la musique et la progression de GMod.
      A héberger en HTTPS puis : sv_loadingurl "https://.../index.html" dans server.cfg.
-     La branche par défaut de GMod (Awesomium) ne lit pas le H.264 : fournir kuma.webm (VP8/Vorbis).
-     La branche Chromium lit kuma.mp4. -->
+     Les images viennent de la vidéo d'origine en 3840x2160 : elle ne montrait que ces deux images fixes.
+     Doit marcher avec les deux navigateurs de GMod : Chromium 86 (x86-64) et Awesomium (branche par défaut). -->
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: "Poppins", "Segoe UI", Arial, sans-serif; color: #fff; }
-  #bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  #shade { position: fixed; left: 0; right: 0; bottom: 0; height: 38%; background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,0)); }
-  #info { position: fixed; left: 4%; right: 4%; bottom: 6%; }
-  #status { font-size: 18px; letter-spacing: 1px; text-transform: uppercase; }
-  #status b { color: #FFD60A; }
-  #file { font-size: 13px; color: rgba(255,255,255,.6); height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 4px; }
-  #bar { margin-top: 10px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
-  #fill { width: 0; height: 100%; background: #FFD60A; border-radius: 3px; transition: width .3s; }
-  #server { position: fixed; right: 4%; bottom: 15%; text-align: right; font-size: 14px; color: rgba(255,255,255,.75); }
-  #server div:first-child { font-size: 20px; color: #FFD60A; font-weight: bold; }
+  @font-face { font-family: "Anton"; src: url("anton.ttf"); }
+  html { font-size: 16px; font-size: 1.48vh; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; }
+  body { font-family: "Poppins", "Segoe UI", Arial, sans-serif; }
+  .bg { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background-color: #000; background-position: center; background-size: cover; transition: opacity 1.5s; }
+  #bg1 { background-image: url("fond_1.jpg"); }
+  #bg2 { background-image: url("fond_2.jpg"); opacity: 0; }
+  #shade { position: fixed; left: 0; right: 0; bottom: 0; height: 42%; background: linear-gradient(to top, rgba(0,0,0,.92), rgba(0,0,0,0)); }
+  #info { position: fixed; left: 4%; right: 4%; bottom: 5%; }
+  #status { font: 2rem/1.3 "Anton", Impact, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  #status b { color: #FFD60A; font-weight: normal; }
+  #file, #count, #map { font-size: 1rem; line-height: 1.5; color: rgba(255,255,255,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #file { height: 1.5em; margin-right: 14rem; }
+  #count { position: absolute; right: 0; bottom: 1.1rem; }
+  #bar { position: relative; margin-top: .7rem; height: .4rem; background: rgba(255,255,255,.18); overflow: hidden; }
+  #fill { position: absolute; left: 0; top: 0; width: 0; height: 100%; background: #FFD60A; transition: width .3s; }
+  /* No file count yet: the light only says "working", it is not a progress */
+  .wait #fill { width: 18%; -webkit-animation: wait 1.8s ease-in-out infinite alternate; animation: wait 1.8s ease-in-out infinite alternate; }
+  @-webkit-keyframes wait { from { left: 0; } to { left: 82%; } }
+  @keyframes wait { from { left: 0; } to { left: 82%; } }
+  #server { position: absolute; right: 0; bottom: 3.2rem; text-align: right; }
+  #name { font: 1.6rem/1.3 "Anton", Impact, sans-serif; color: #FFD60A; }
 </style>
 </head>
 <body>
-<video id="bg" autoplay loop playsinline>
-  <source src="kuma.webm" type="video/webm">
-  <source src="kuma.mp4" type="video/mp4">
-</video>
+<div class="bg" id="bg1"></div>
+<div class="bg" id="bg2"></div>
+<audio id="music" src="kuma.ogg" autoplay loop></audio>
 <div id="shade"></div>
-<div id="server"><div id="name">KUMA RP</div><div id="map"></div></div>
-<div id="info">
+<div id="info" class="wait">
+  <div id="server"><div id="name">KUMA RP</div><div id="map"></div></div>
   <div id="status">Connexion au <b>village</b>...</div>
   <div id="file"></div>
+  <div id="count"></div>
   <div id="bar"><div id="fill"></div></div>
 </div>
 <script>
   var total = 0, needed = 0;
   function el(id) { return document.getElementById(id); }
-  function progress() { if (total > 0) el("fill").style.width = Math.max(0, Math.min(100, (total - needed) / total * 100)) + "%"; }
+  function progress() {
+    if (!(total > 0)) return;
+    var done = Math.max(0, Math.min(total, total - needed));
+    el("info").className = "";
+    el("fill").style.width = done / total * 100 + "%";
+    el("count").textContent = done + " / " + total + " fichiers";
+  }
+  // Same change of picture as in the original video: 20 s, then 61 s
+  var start = new Date().getTime();
+  setInterval(function () { el("bg2").style.opacity = (new Date().getTime() - start) % 81200 > 20170 ? 1 : 0; }, 500);
   // Appelés par Garry's Mod pendant le chargement
   function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode, volume) {
     el("name").textContent = servername || "KUMA RP";
     el("map").textContent = mapname || "";
-    var v = el("bg"); if (typeof volume === "number") v.volume = Math.max(0, Math.min(1, volume));
+    if (typeof volume === "number") el("music").volume = Math.max(0, Math.min(1, volume));
   }
   function SetFilesTotal(t) { total = t; progress(); }
   function SetFilesNeeded(n) { needed = n; progress(); }
@@ -57,7 +77,7 @@
     if (!out && /^downloading /i.test(s)) out = s.replace(/^downloading /i, "Téléchargement : ");
     if (!out && /^loading /i.test(s)) out = s.replace(/^loading /i, "Chargement : ");
     el("status").textContent = out || s;
-    if (k === "sending client info") el("fill").style.width = "100%";
+    if (k === "sending client info") { el("info").className = ""; el("fill").style.width = "100%"; }
   }
 </script>
 </body>
